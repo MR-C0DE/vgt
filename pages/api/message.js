@@ -2,42 +2,29 @@ import { connectToDatabase } from '@/lib/mongodb';
 import Message from '@/lib/models/MessageModel';
 import emailService from "../../utils/emailService";
 import { enforceRateLimit } from '@/utils/rateLimit';
+import { isAllowedContactOrigin, validateContactSubmission } from '@/utils/contactProtection';
+
+export const config = { api: { bodyParser: { sizeLimit: '12kb' } } };
 
 export default async function handler(req, res) {
-  if (!enforceRateLimit(req, res, { name: 'contact', limit: 5, windowMs: 10 * 60_000 })) return;
-  // Vérifie si la méthode est un POST
   if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
     return res.status(405).json({ message: 'Method Not Allowed' });
   }
+  if (!isAllowedContactOrigin(req)) return res.status(403).json({ message: 'Request refused' });
+  if (!enforceRateLimit(req, res, { name: 'contact', limit: 3, windowMs: 15 * 60_000 })) return;
 
   try {
+    const validation = validateContactSubmission(req.body);
+    if (!validation.ok) {
+      if (validation.status === 200) return res.status(200).json({ message: 'Form submission successful' });
+      return res.status(validation.status).json({ message: 'Invalid form submission' });
+    }
+    const { firstname, lastname, email, telephone, object, message, language } = validation.data;
     await connectToDatabase();
 
-    // Valider et nettoyer les données
-    const { firstname, lastname, email, telephone, object, message, language = 'fr' } = req.body;
-
-    if ([firstname, lastname, email, telephone, object, message].some((value) => typeof value === 'string' && value.length > 5000)) {
-      return res.status(400).json({ message: 'Payload too large' });
-    }
-
-    if (!firstname || typeof firstname !== 'string') {
-      return res.status(400).json({ message: 'Invalid firstname' });
-    }
-    if (!lastname || typeof lastname !== 'string') {
-      return res.status(400).json({ message: 'Invalid lastname' });
-    }
-    if (!email || !/\S+@\S+\.\S+/.test(email)) {
-      return res.status(400).json({ message: 'Invalid email' });
-    }
-    if (telephone && typeof telephone !== 'string') {
-      return res.status(400).json({ message: 'Invalid telephone' });
-    }
-    if (!object || typeof object !== 'string') {
-      return res.status(400).json({ message: 'Invalid object' });
-    }
-    if (!message || typeof message !== 'string') {
-      return res.status(400).json({ message: 'Invalid message' });
-    }
+    const duplicate = await Message.exists({ email, message, date: { $gte: new Date(Date.now() - 30 * 60_000) } });
+    if (duplicate) return res.status(200).json({ message: 'Form submission successful' });
 
     // Sauvegarder dans la base de données
     const insertResult = await Message.create({
@@ -62,12 +49,7 @@ export default async function handler(req, res) {
     }
 
     // Réponse réussie
-    return res.status(200).json({ 
-      message: 'Form submission successful', 
-      data: req.body,
-      dbResult: insertResult,
-      emailNotifications: emailResult
-    });
+    return res.status(200).json({ message: 'Form submission successful', id: insertResult._id });
     
   } catch (error) {
     // Gérer les erreurs
