@@ -14,7 +14,7 @@ export default function UsefulLinks() {
     { label: "Voice of God Recordings", href: `https://branham.org/${locale}/home`, logo: "VGR-WHEAT.png" },
     { label: "Tape Kids", href: `${tapeKids}/home`, logo: "tape-kids.png" },
     { label: locale === "fr" ? "Le Message" : "The Message", href: `https://themessage.com/${locale}/home`, logo: "themessage.png" },
-    { label: "Tape Kids – Creations", href: `${tapeKids}/creations`, logo: "creations.png" },
+    { label: "Tape Kids – Creations", href: `${tapeKids}/creations`, logo: "tape-kids-creations.svg" },
     { label: locale === "fr" ? "Branham Tabernacle – En direct" : "Branham Tabernacle – Streaming", href: `${tabernacle}/streaming`, logo: "BT.png" },
     { label: t("letter_archive"), href: `${tabernacle}/archive`, logo: "BT.png" },
   ];
