@@ -1,107 +1,36 @@
 import React from "react";
-import Link from "next/link";
 import styles from "./stylesheets/UsefulLinks.module.css";
 import { useLanguage } from "./contexts/LanguageContext";
 import { useTranslation } from "react-i18next";
 
-const UsefulLinks = () => {
+export default function UsefulLinks() {
   const { t } = useTranslation();
   const { language } = useLanguage();
+  const locale = language === "fr" ? "fr" : "en";
+  const tabernacle = `https://branhamtabernacle.org/${locale}`;
+  const tapeKids = `https://tapekids.org/${locale}`;
+  const links = [
+    { label: "Branham Tabernacle", href: `${tabernacle}/home`, logo: "BT.png" },
+    { label: "Voice of God Recordings", href: `https://branham.org/${locale}/home`, logo: "VGR-WHEAT.png" },
+    { label: "Tape Kids", href: `${tapeKids}/home`, logo: "YF.png" },
+    { label: locale === "fr" ? "Le Message" : "The Message", href: `https://themessage.com/${locale}/home`, logo: "themessage.png" },
+    { label: "Tape Kids – Creations", href: `${tapeKids}/creations`, logo: "creations.png" },
+    { label: locale === "fr" ? "Branham Tabernacle – En direct" : "Branham Tabernacle – Streaming", href: `${tabernacle}/streaming`, logo: "BT.png" },
+    { label: t("letter_archive"), href: `${tabernacle}/archive`, logo: "BT.png" },
+  ];
 
   return (
     <div className={styles.UsefulLinks}>
       <ul className={styles.LinkList}>
-        <li className={styles.LinkItem}>
-          <Link
-            className={styles.Link}
-            target="_blank"
-            href={"https://branhamtabernacle.org/" + language + "/home"}
-          >
-            <img
-              src="/logos/BT.png"
-              alt="Branham Tabernacle"
-              className={styles.LinkImage}
-            />
-            <p className={styles.LinkText}>Branham Tabernacle</p>
-          </Link>
-        </li>
-        <li className={styles.LinkItem}>
-          <Link
-            className={styles.Link}
-            target="_blank"
-            href={"https://branham.org/en/home"}
-          >
-            <img
-              src="/logos/VGR-WHEAT.png"
-              alt="VGR"
-              className={styles.LinkImage}
-            />
-            <p className={styles.LinkText}>Voice of God Recording</p>
-          </Link>
-        </li>
-
-        <li className={styles.LinkItem}>
-          <Link
-            className={styles.Link}
-            target="_blank"
-            href="https://youngfoundations.org/en/home"
-          >
-            <img src="/logos/YF.png" alt="YF" className={styles.LinkImage} />
-            <p className={styles.LinkText}>Young Fondation</p>
-          </Link>
-        </li>
-        <li className={styles.LinkItem}>
-          <Link
-            className={styles.Link}
-            target="_blank"
-            href="https://themessage.com/en/home"
-          >
-            <img
-              src="/logos/themessage.png"
-              alt="Creation"
-              className={styles.LinkImage}
-            />
-            <p className={styles.LinkText}>TheMessage.net</p>
-          </Link>
-        </li>
-
-        <li className={styles.LinkItem}>
-          <Link
-            className={styles.Link}
-            href="https://youngfoundations.org/en/creations"
-          >
-            <img
-              src="/logos/creations.png"
-              alt="creation"
-              className={styles.LinkImage}
-            />
-            <p className={styles.LinkText}>Creation.net</p>
-          </Link>
-        </li>
-        <li className={styles.LinkItem}>
-          <Link
-            className={styles.Link}
-            target="_blank"
-            href="https://branhamtabernacle.org/en/streaming"
-          >
-            <img src="/logos/BT.png" alt="VGR" className={styles.LinkImage} />
-            <p className={styles.LinkText}>Streaming BT</p>
-          </Link>
-        </li>
-        <li className={styles.LinkItem}>
-          <Link
-            className={styles.Link}
-            target="_blank"
-            href="https://branhamtabernacle.org/en/archive"
-          >
-            <img src="/logos/BT.png" alt="VGR" className={styles.LinkImage} />
-            <p className={styles.LinkText}>{t("letter_archive")}</p>
-          </Link>
-        </li>
-        {/* Ajoutez plus de liens ici */}
+        {links.map(({ label, href, logo }) => (
+          <li key={href} className={styles.LinkItem}>
+            <a className={styles.Link} href={href} target="_blank" rel="noopener noreferrer">
+              <img src={`/logos/${logo}`} alt="" className={styles.LinkImage} />
+              <p className={styles.LinkText}>{label}</p>
+            </a>
+          </li>
+        ))}
       </ul>
     </div>
   );
-};
-
-export default UsefulLinks;
+}
