@@ -12,9 +12,13 @@ class EmailService {
   // Envoyer un email
   async sendEmail(to, subject, html, from = this.churchInfo.email) {
     try {
+      const recipients = (Array.isArray(to) ? to : [to])
+        .filter(address => address.trim().toLowerCase() !== 'vgt@live.ca');
+      if (recipients.length === 0) return { success: true, skipped: true };
+
       const mailOptions = {
         from: `"${this.churchInfo.name}" <${from}>`,
-        to: Array.isArray(to) ? to.join(', ') : to,
+        to: recipients,
         subject,
         html,
       };
