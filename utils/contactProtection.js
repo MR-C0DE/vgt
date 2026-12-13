@@ -18,6 +18,10 @@ const cleanText = (value, maxLength) => typeof value === 'string'
   : '';
 
 const looksLikeSpam = ({ firstname, lastname, email, object, message }) => {
+  // Match the paired, mixed-case tokens seen in submissions to the contact form.
+  const mixedToken = value => /^[A-Za-z]{12,}$/.test(value) && /[a-z][A-Z]/.test(value);
+  if (mixedToken(object) && mixedToken(message)) return true;
+
   const content = `${object}\n${message}`;
   let score = 0;
 
@@ -60,7 +64,7 @@ export const validateContactSubmission = (body, now = Date.now()) => {
     return { ok: false, status: 400, reason: 'too_large' };
   }
   if (!data.firstname || !data.lastname || !data.object || data.message.length < 8) return { ok: false, status: 400, reason: 'missing' };
-  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/u.test(data.email) || /[\r\n]/.test(data.email)) return { ok: false, status: 400, reason: 'email' };
+  if (!/^[^\s@<>,;:"()\\]+@[^\s@<>,;:"()\\]+\.[^\s@<>,;:"()\\]{2,}$/u.test(data.email)) return { ok: false, status: 400, reason: 'email' };
   if (data.telephone && !/^[\d\s()+.\-#]{6,40}$/u.test(data.telephone)) return { ok: false, status: 400, reason: 'telephone' };
   if (/[<>]/.test(`${data.firstname}${data.lastname}`)) return { ok: false, status: 400, reason: 'name' };
   if (looksLikeSpam(data)) return { ok: false, status: 200, reason: 'spam' };

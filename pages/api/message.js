@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { connectToDatabase } from '@/lib/mongodb';
 import Message from '@/lib/models/MessageModel';
 import emailService from "../../utils/emailService";
@@ -23,11 +24,18 @@ export default async function handler(req, res) {
     const { firstname, lastname, email, telephone, object, message, language } = validation.data;
     await connectToDatabase();
 
-    const duplicate = await Message.exists({ email, message, date: { $gte: new Date(Date.now() - 30 * 60_000) } });
+    await Message.init();
+    const cutoff = new Date(Date.now() - 30 * 60_000);
+    const duplicate = await Message.exists({ email, message, date: { $gte: cutoff } });
     if (duplicate) return res.status(200).json({ message: 'Form submission successful' });
+
+    // Release an expired reservation while keeping the original message in the inbox.
+    const submissionKey = createHash('sha256').update(JSON.stringify([email, message])).digest('hex');
+    await Message.updateOne({ submissionKey, date: { $lt: cutoff } }, { $unset: { submissionKey: 1 } });
 
     // Sauvegarder dans la base de données
     const insertResult = await Message.create({
+      submissionKey,
       firstname,
       lastname,
       email,
@@ -52,6 +60,9 @@ export default async function handler(req, res) {
     return res.status(200).json({ message: 'Form submission successful', id: insertResult._id });
     
   } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.submissionKey) {
+      return res.status(200).json({ message: 'Form submission successful' });
+    }
     // Gérer les erreurs
     console.error(error);
     return res.status(500).json({ message: 'Internal Server Error' });
